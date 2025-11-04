@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>🏆 Irregular Verbs Mastery Game</title>
+  <style>
+    body {
+      font-family: 'Poppins', sans-serif;
+      background: linear-gradient(135deg, #4facfe, #00f2fe);
+      text-align: center;
+      color: #fff;
+      padding: 40px;
+      overflow-x: hidden;
+    }
+    h1 {
+      font-size: 2.5em;
+      text-shadow: 2px 2px 4px #003;
+    }
+    .game-box {
+      background: rgba(255, 255, 255, 0.15);
+      border-radius: 20px;
+      padding: 30px;
+      width: 80%;
+      max-width: 550px;
+      margin: 20px auto;
+      box-shadow: 0 0 20px rgba(0, 0, 0, 0.25);
+      backdrop-filter: blur(8px);
+    }
+    input[type="text"] {
+      padding: 10px;
+      font-size: 16px;
+      border-radius: 10px;
+      border: none;
+      width: 70%;
+      text-align: center;
+      margin-bottom: 10px;
+    }
+    button {
+      background-color: #fff;
+      color: #007bff;
+      border: none;
+      padding: 10px 20px;
+      margin: 10px;
+      border-radius: 10px;
+      font-weight: bold;
+      cursor: pointer;
+      transition: 0.3s;
+    }
+    button:hover {
+      background-color: #007bff;
+      color: #fff;
+    }
+    #timer {
+      font-size: 1.3em;
+      margin-top: 10px;
+      color: #ffeb3b;
+      font-weight: bold;
+    }
+    #feedback {
+      font-size: 1.2em;
+      margin-top: 10px;
+    }
+    #score, #level {
+      margin-top: 15px;
+      font-size: 1.2em;
+    }
+    #progressBar {
+      width: 100%;
+      background-color: #ddd;
+      border-radius: 10px;
+      margin-top: 20px;
+    }
+    #progress {
+      height: 15px;
+      width: 0%;
+      background-color: #00ff99;
+      border-radius: 10px;
+      transition: width 0.5s ease-in-out;
+    }
+    #badge {
+      font-size: 1.5em;
+      margin-top: 20px;
+      color: gold;
+      text-shadow: 0 0 10px #ff0;
+    }
+    #definition {
+      font-style: italic;
+      margin-top: 8px;
+      color: #e0e0e0;
+    }
+    #summary {
+      display: none;
+      font-size: 1.3em;
+      margin-top: 20px;
+      background: rgba(255,255,255,0.2);
+      border-radius: 15px;
+      padding: 20px;
+    }
+  </style>
+</head>
+<body>
+  <h1>🎯 Irregular Verbs Mastery Game</h1>
+  <div class="game-box" id="game">
+    <p id="level">Level: 🥉 Beginner</p>
+    <p id="question"></p>
+    <p id="definition"></p>
+    <input type="text" id="answer" placeholder="Write the past simple form..." />
+    <br>
+    <button onclick="checkAnswer()">Check</button>
+    <button onclick="nextVerb()">Next</button>
+    <p id="feedback"></p>
+    <p id="timer">⏳ Time left: 30s</p>
+    <div id="progressBar"><div id="progress"></div></div>
+    <p id="score">Score: 0 ✅ | 0 ❌</p>
+    <p id="badge"></p>
+  </div>
+
+  <div id="summary"></div>
+
+  <script>
+    const verbs = [
+      { infinitive: 'be', past: ['was', 'were'], definition: 'ser / estar' },
+      { infinitive: 'begin', past: ['began'], definition: 'empezar / comenzar' },
+      { infinitive: 'break', past: ['broke'], definition: 'romper' },
+      { infinitive: 'bring', past: ['brought'], definition: 'traer' },
+      { infinitive: 'buy', past: ['bought'], definition: 'comprar' },
+      { infinitive: 'choose', past: ['chose'], definition: 'elegir' },
+      { infinitive: 'come', past: ['came'], definition: 'venir' },
+      { infinitive: 'do', past: ['did'], definition: 'hacer' },
+      { infinitive: 'drink', past: ['drank'], definition: 'beber' },
+      { infinitive: 'eat', past: ['ate'], definition: 'comer' },
+      { infinitive: 'fall', past: ['fell'], definition: 'caer' },
+      { infinitive: 'feel', past: ['felt'], definition: 'sentir' },
+      { infinitive: 'find', past: ['found'], definition: 'encontrar' },
+      { infinitive: 'go', past: ['went'], definition: 'ir' },
+      { infinitive: 'have', past: ['had'], definition: 'tener / haber' },
+      { infinitive: 'know', past: ['knew'], definition: 'saber / conocer' },
+      { infinitive: 'make', past: ['made'], definition: 'hacer / fabricar' },
+      { infinitive: 'read', past: ['read'], definition: 'leer' },
+      { infinitive: 'run', past: ['ran'], definition: 'correr' },
+      { infinitive: 'see', past: ['saw'], definition: 'ver' },
+      { infinitive: 'speak', past: ['spoke'], definition: 'hablar' },
+      { infinitive: 'take', past: ['took'], definition: 'tomar / coger' },
+      { infinitive: 'think', past: ['thought'], definition: 'pensar' },
+      { infinitive: 'write', past: ['wrote'], definition: 'escribir' }
+    ];
+
+    let currentVerb;
+    let scoreCorrect = 0;
+    let scoreWrong = 0;
+    let timeLeft = 30;
+    let timer;
+
+    const levels = [
+      { name: '🥉 Beginner', threshold: 0 },
+      { name: '🥈 Intermediate', threshold: 10 },
+      { name: '🥇 Advanced', threshold: 20 },
+      { name: '🏆 Master', threshold: 30 }
+    ];
+
+    function startTimer() {
+      clearInterval(timer);
+      timeLeft = 30;
+      document.getElementById('timer').textContent = `⏳ Time left: ${timeLeft}s`;
+      document.getElementById('progress').style.width = '0%';
+      timer = setInterval(() => {
+        timeLeft--;
+        document.getElementById('timer').textContent = `⏳ Time left: ${timeLeft}s`;
+        document.getElementById('progress').style.width = `${(30 - timeLeft) * (100 / 30)}%`;
+        if (timeLeft <= 0) {
+          clearInterval(timer);
+          showSummary();
+        }
+      }, 1000);
+    }
+
+    function confettiEffect() {
+      const confetti = document.createElement('div');
+      confetti.textContent = '🎉';
+      confetti.style.position = 'absolute';
+      confetti.style.left = Math.random() * window.innerWidth + 'px';
+      confetti.style.top = '0px';
+      confetti.style.fontSize = '24px';
+      document.body.appendChild(confetti);
+      let fall = setInterval(() => {
+        confetti.style.top = parseInt(confetti.style.top) + 5 + 'px';
+        if (parseInt(confetti.style.top) > window.innerHeight) {
+          clearInterval(fall);
+          confetti.remove();
+        }
+      }, 30);
+    }
+
+    function playSound() {
+      const sound = new Audio('https://actions.google.com/sounds/v1/cartoon/clang_and_wobble.ogg');
+      sound.play();
+    }
+
+    function updateLevel() {
+      let currentLevel = levels.findLast(l => scoreCorrect >= l.threshold);
+      document.getElementById('level').textContent = `Level: ${currentLevel.name}`;
+      if (scoreCorrect === currentLevel.threshold && scoreCorrect > 0) {
+        playSound();
+        for (let i = 0; i < 30; i++) confettiEffect();
+        document.getElementById('badge').textContent = `🏅 ${currentLevel.name} unlocked!`;
+      }
+    }
+
+    function nextVerb() {
+      document.getElementById('feedback').textContent = '';
+      document.getElementById('answer').value = '';
+      currentVerb = verbs[Math.floor(Math.random() * verbs.length)];
+      document.getElementById('question').textContent = `What is the past simple of "${currentVerb.infinitive}"?`;
+      document.getElementById('definition').textContent = `(${currentVerb.definition})`;
+    }
+
+    function checkAnswer() {
+      const userAnswer = document.getElementById('answer').value.trim().toLowerCase();
+      const feedback = document.getElementById('feedback');
+
+      if (currentVerb.past.includes(userAnswer)) {
+        feedback.textContent = '✅ Correct!';
+        feedback.style.color = '#00ff88';
+        scoreCorrect++;
+      } else {
+        feedback.textContent = `❌ Wrong! The correct answer is "${currentVerb.past.join(' / ')}".`;
+        feedback.style.color = '#ff4444';
+        scoreWrong++;
+      }
+      document.getElementById('score').textContent = `Score: ${scoreCorrect} ✅ | ${scoreWrong} ❌`;
+      updateLevel();
+      nextVerb();
+    }
+
+    function showSummary() {
+      document.getElementById('game').style.display = 'none';
+      const total = scoreCorrect + scoreWrong;
+      let finalLevel = levels.findLast(l => scoreCorrect >= l.threshold).name;
+      const summary = document.getElementById('summary');
+      summary.innerHTML = `<h2>🎮 Resultados finales</h2><p>Has acertado ${scoreCorrect} de ${total} verbos.</p><p>Tu nivel final es: <strong>${finalLevel}</strong></p><button onclick='restartGame()'>Play again</button>`;
+      summary.style.display = 'block';
+    }
+
+    function restartGame() {
+      scoreCorrect = 0;
+      scoreWrong = 0;
+      document.getElementById('game').style.display = 'block';
+      document.getElementById('summary').style.display = 'none';
+      document.getElementById('score').textContent = 'Score: 0 ✅ | 0 ❌';
+      document.getElementById('badge').textContent = '';
+      startTimer();
+      nextVerb();
+    }
+
+    restartGame();
+  </script>
+</body>
+</html>
